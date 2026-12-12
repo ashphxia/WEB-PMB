@@ -7,8 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-    {{-- Kalau pindah ke public/assets/css, cukup ganti path di bawah ini --}}
-    <link rel="stylesheet" href="{{ asset('build/assets/css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 </head>
 <body class="pmb-body">
 
@@ -126,8 +125,20 @@
             <div class="pmb-alert pmb-alert--error">{{ session('error') }}</div>
         @endif
 
-        {{-- Semua tahap sudah dikonfirmasi --}}
-        @if ($semuaSelesai)
+        {{-- Daftar ulang sudah diverifikasi admin: resmi diterima --}}
+        @if ($daftarUlang && $daftarUlang->confirmed == 1)
+            <div class="pmb-alert pmb-alert--sukses">
+                <span class="pmb-alert__judul">Anda sudah diterima sebagai mahasiswa UNH</span>
+                <p>Identitas yang dapat Anda gunakan untuk login pada
+                    <a href="https://siakad.unh.ac.id" target="_blank" rel="noopener">siakad.unh.ac.id</a>:</p>
+                <p>
+                    Nama : NIM (diberikan oleh UNH)<br>
+                    Password : ABCDEFGH
+                </p>
+                <p>Segera masuk ke siakad dan perbarui identitas Anda!</p>
+                <p>Selamat belajar dan meraih pendidikan tinggi.</p>
+            </div>
+        @elseif ($semuaSelesai)
             <div class="pmb-alert pmb-alert--sukses">
                 <span class="pmb-alert__judul">Selamat mengikuti ujian</span>
                 Seluruh data dan pembayaran Anda sudah dikonfirmasi. Semua tahap pendaftaran kini ditutup.

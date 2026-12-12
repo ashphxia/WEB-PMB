@@ -7,8 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-    {{-- Kalau pindah ke public/assets/css, cukup ganti path di bawah ini --}}
-    <link rel="stylesheet" href="{{ asset('build/assets/css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 </head>
 <body class="pmb-body">
 
@@ -86,7 +85,7 @@
                                 <th>Gelombang</th>
                                 <th>Ruangan</th>
                                 <th>Status</th>
-                                <th class="is-angka">Nilai (0-100)</th>
+                                <th class="is-angka">Nilai</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -114,7 +113,7 @@
                                     <td class="is-angka">
                                         <input class="pmb-input-nilai {{ $errors->has('nilai.' . $p->id) ? 'is-error' : '' }}"
                                                type="number" name="nilai[{{ $p->id }}]" value="{{ $isi }}"
-                                               min="0" max="100" step="any" placeholder="nilai"
+                                               min="0" step="any" placeholder="nilai"
                                                aria-label="Nilai peserta {{ $p->id }}">
                                     </td>
                                 </tr>

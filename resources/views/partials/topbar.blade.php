@@ -33,6 +33,8 @@
                        href="{{ route('dashboard.penilaian') }}">Dashboard penilaian</a>
                     <a class="pmb-topbar__link {{ request()->routeIs('konfirmasi.prodi') ? 'is-active' : '' }}"
                        href="{{ route('konfirmasi.prodi') }}">Penentuan prodi</a>
+                    <a class="pmb-topbar__link {{ request()->routeIs('admin.daftar.ulang') ? 'is-active' : '' }}"
+                       href="{{ route('admin.daftar.ulang') }}">Daftar ulang</a>
                 @elseif ($user->role === 'pendaftar')
                     <a class="pmb-topbar__link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}"
                        href="{{ route('dashboard') }}">Dashboard</a>

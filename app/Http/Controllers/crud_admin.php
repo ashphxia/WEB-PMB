@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\biodata;
 use App\Models\daftar_ulang;
 use App\Models\data_pendaftar;
+use App\Models\data_pmb;
 use App\Models\pembayaran;
 use App\Models\prodi;
 use App\Models\ruang;
 use App\Models\seleksi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class crud_admin extends Controller
@@ -145,7 +147,7 @@ class crud_admin extends Controller
 
         // Jumlah kursi terisi per prodi: [kode_prodi => jumlah]
         // Dibandingkan sebagai string ('0') karena di MySQL 'TI01' = 0 bernilai true.
-        $terisi = data_pendaftar::where('kelulusan', '!=', '0')
+        $terisi = data_pendaftar::whereNotIn('kelulusan', data_pendaftar::BUKAN_PRODI)
             ->selectRaw('kelulusan, COUNT(*) AS total')
             ->groupBy('kelulusan')
             ->pluck('total', 'kelulusan');
@@ -221,11 +223,21 @@ class crud_admin extends Controller
         }
 
         // Satu transaksi: kalau ada error di tengah jalan, semua putaran dibatalkan
-        $hasil = DB::transaction(fn () => [
-            1 => $this->penentuan_prodi('Pilihan1'),
-            2 => $this->penentuan_prodi('Pilihan2'),
-            3 => $this->penentuan_prodi('Pilihan3'),
-        ]);
+        [$hasil, $tidakLulus] = DB::transaction(function () {
+            $hasil = [
+                1 => $this->penentuan_prodi('Pilihan1'),
+                2 => $this->penentuan_prodi('Pilihan2'),
+                3 => $this->penentuan_prodi('Pilihan3'),
+            ];
+
+            // Sudah dinilai tetapi tidak diterima di ketiga pilihan
+            $tidakLulus = $this->calonSeleksi()
+                ->where('kelulusan', '0')
+                ->where('nilai', '>', 0)
+                ->update(['kelulusan' => data_pendaftar::TIDAK_LULUS, 'status' => 0]);
+
+            return [$hasil, $tidakLulus];
+        });
 
         $total = array_sum($hasil);
 
@@ -237,6 +249,10 @@ class crud_admin extends Controller
 
         $pesan = "Seleksi selesai. {$total} peserta baru diterima"
                ." (pilihan 1: {$hasil[1]}, pilihan 2: {$hasil[2]}, pilihan 3: {$hasil[3]}).";
+
+        if ($tidakLulus > 0) {
+            $pesan .= " {$tidakLulus} peserta tidak lulus.";
+        }
 
         if ($belumDinilai > 0) {
             $pesan .= " {$belumDinilai} peserta belum dinilai sehingga dilewati.";
@@ -273,5 +289,90 @@ class crud_admin extends Controller
         $daftarUlang->update(['confirmed' => 1]);
 
         return back()->with('success', 'Daftar ulang berhasil diverifikasi.');
+    }
+
+    /* ===================== Kirim ke Siakad ===================== */
+
+    public function siakad()
+    {
+        $peserta = $this->pesertaSiapKirim();
+        $nama = biodata::whereIn('email', $peserta->pluck('email'))->pluck('nama', 'email');
+        $terkirim = data_pmb::pluck('updated_at', 'nomor_pendaftaran');
+        $tanggalKirim = $this->tanggalKirim();
+        $bisaKirim = $this->bolehKirim();
+
+        return view('kirim_siakad', compact('peserta', 'nama', 'terkirim', 'tanggalKirim', 'bisaKirim'));
+    }
+
+    public function kirim_siakad()
+    {
+        // Dicek di server juga, tombol yang nonaktif saja tidak cukup
+        if (! $this->bolehKirim()) {
+            return back()->with('error', 'Data hanya boleh dikirim pada tanggal '.$this->tanggalKirim()->format('d-m-Y').'.');
+        }
+
+        $peserta = $this->pesertaSiapKirim();
+
+        if ($peserta->isEmpty()) {
+            return back()->with('error', 'Belum ada peserta dengan daftar ulang terverifikasi.');
+        }
+
+        $biodata = biodata::whereIn('email', $peserta->pluck('email'))->get()->keyBy('email');
+        $namaProdi = prodi::pluck('nama_prodi', 'kode_prodi');
+
+        // Kirim ulang memperbarui baris yang sama, jadi data tidak dobel
+        DB::connection('siakad')->transaction(function () use ($peserta, $biodata, $namaProdi) {
+            foreach ($peserta as $daftarUlang) {
+                $orang = $biodata->get($daftarUlang->email);
+                $pendaftar = $daftarUlang->pendaftar;
+
+                data_pmb::updateOrCreate(['nomor_pendaftaran' => $pendaftar->id], [
+                    'email' => $daftarUlang->email,
+                    'nama' => $orang?->nama ?? '-',
+                    'nik' => $orang?->nik ?? '-',
+                    'nisn' => $daftarUlang->nisn ?: $orang?->nisn,
+                    'tempat_lahir' => $daftarUlang->tempat_lahir ?: $orang?->tempat_lahir,
+                    'tanggal_lahir' => $orang?->tanggal_lahir,
+                    'gender' => $orang?->gender,
+                    'agama' => $orang?->agama,
+                    'nama_ibu' => $daftarUlang->nama_ibu ?: $orang?->nama_ibu,
+                    'alamat' => $orang?->alamat,
+                    'nomor_hp' => $orang?->nomor_hp,
+                    'kode_prodi' => $pendaftar->kelulusan,
+                    'nama_prodi' => $namaProdi->get($pendaftar->kelulusan),
+                    'kelas' => $daftarUlang->kelas,
+                    'jalur' => $pendaftar->jalur,
+                    'gelombang' => $pendaftar->gelombang,
+                    'nilai' => $pendaftar->nilai,
+                ])->touch();
+            }
+        });
+
+        return back()->with('success', "{$peserta->count()} data peserta berhasil dikirim ke SiakadUNH.");
+    }
+
+    /**
+     * Peserta yang resmi diterima: daftar ulang terkirim, mengambil kursi, dan sudah diverifikasi.
+     */
+    private function pesertaSiapKirim()
+    {
+        return daftar_ulang::with('pendaftar')
+            ->where('terkirim', 1)
+            ->where('ambil_kursi', 'ya')
+            ->where('confirmed', 1)
+            ->whereHas('pendaftar', fn ($q) => $q->whereNotIn('kelulusan', data_pendaftar::BUKAN_PRODI))
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function tanggalKirim(): Carbon
+    {
+        return Carbon::parse(config('pmb.tanggal_kirim_siakad'), 'Asia/Jakarta');
+    }
+
+    private function bolehKirim(): bool
+    {
+        return config('pmb.kirim_siakad_bebas')
+            || $this->tanggalKirim()->isSameDay(now('Asia/Jakarta'));
     }
 }

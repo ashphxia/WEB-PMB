@@ -52,7 +52,11 @@
     $bisaDaftarUlang = $bisaDaftarUlang ?? false;
     $daftarUlang     = $daftarUlang     ?? null;
 
-    if (! $bisaDaftarUlang) {
+    $tidakLulus = $tidakLulus ?? false;
+
+    if ($tidakLulus) {
+        [$statusUlang, $labelUlang] = ['terkunci', 'Ditutup'];
+    } elseif (! $bisaDaftarUlang) {
         [$statusUlang, $labelUlang] = ['terkunci', 'Belum dibuka'];
     } elseif ($daftarUlang && $daftarUlang->confirmed == 1) {
         [$statusUlang, $labelUlang] = ['selesai', 'Selesai'];
@@ -77,7 +81,9 @@
         : $h;
 
     // Badge di kartu info
-    if ($semuaSelesai) {
+    if ($tidakLulus) {
+        [$badgeLabel, $badgeVarian] = ['Tidak lulus', 'gagal'];
+    } elseif ($semuaSelesai) {
         [$badgeLabel, $badgeVarian] = ['Siap mengikuti ujian', 'selesai'];
     } elseif ($menunggu) {
         [$badgeLabel, $badgeVarian] = ['Menunggu verifikasi pembayaran', 'menunggu'];
@@ -137,6 +143,11 @@
                 </p>
                 <p>Segera masuk ke siakad dan perbarui identitas Anda!</p>
                 <p>Selamat belajar dan meraih pendidikan tinggi.</p>
+            </div>
+        @elseif ($tidakLulus)
+            <div class="pmb-alert pmb-alert--error">
+                <span class="pmb-alert__judul">Anda tidak lulus seleksi</span>
+                Anda belum diterima di program studi mana pun, sehingga daftar ulang ditutup.
             </div>
         @elseif ($semuaSelesai)
             <div class="pmb-alert pmb-alert--sukses">

@@ -44,4 +44,7 @@ Route::middleware(['role:admin'])->group(function () {
 
     Route::get('/dashboard/admin/daftar-ulang', [crud_admin::class, 'daftar_ulang'])->name('admin.daftar.ulang');
     Route::post('/dashboard/admin/daftar-ulang/{id}/verifikasi', [crud_admin::class, 'verify_daftar_ulang'])->name('admin.daftar.ulang.verify');
+
+    Route::get('/dashboard/admin/siakad', [crud_admin::class, 'siakad'])->name('admin.siakad');
+    Route::post('/dashboard/admin/siakad/kirim', [crud_admin::class, 'kirim_siakad'])->name('admin.siakad.kirim');
 });

@@ -22,7 +22,7 @@
     // Konten yang gampang diganti
     $tahunAjaran = '2027/2028';
     $logoUrl     = asset('img/logo-unh.png');
-    $gambarHero  = 'https://i.pinimg.com/736x/f1/11/5d/f1115dbe12243f9f1cd822b3e187109b.jpg';
+    $gambarHero  = asset('img/landing-hero.png');
     $kontak      = ['alamat' => null, 'telepon' => null, 'email' => null]; // isi kalau ada, kosong = disembunyikan
 
     // Tombol daftar: tamu ke register, user login ke dashboard sesuai role

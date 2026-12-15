@@ -36,7 +36,7 @@
     </section>
 
     <aside class="auth-side">
-        <img class="auth-poster" src="https://i.pinimg.com/736x/81/60/a3/8160a3d8df3b176166a0cef2b4fa70a8.jpg" alt="Poster PMB">
+        <img class="auth-poster" src="@yield('poster', 'https://i.pinimg.com/736x/81/60/a3/8160a3d8df3b176166a0cef2b4fa70a8.jpg')" alt="Poster PMB">
     </aside>
 </main>
 

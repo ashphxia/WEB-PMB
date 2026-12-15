@@ -2,8 +2,6 @@
 
 @section('title', 'Daftar')
 
-@section('poster', 'https://i.pinimg.com/736x/e6/48/51/e64851b6db21a745fffcae973f7933a8.jpg')
-
 @section('header-action')
     <a class="auth-header__btn" href="{{ route('login') }}">Masuk</a>
 @endsection
